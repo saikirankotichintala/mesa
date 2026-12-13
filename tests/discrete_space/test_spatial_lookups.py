@@ -451,3 +451,43 @@ def test_all_spaces():
 
         found_cell = space.find_nearest_cell(pos)
         assert cell == found_cell
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        [-100.0, -100.0],
+        [1000.0, 2.0],
+        [90.0, 90.0],
+        [2.0, 1000.0],
+    ],
+)
+def test_hex_grid_out_of_bounds(position):
+    """Check that bounded HexGrid rejects distant positions."""
+    grid = HexGrid((5, 5), torus=False, random=random.Random(0))
+
+    with pytest.raises(ValueError):
+        grid.find_nearest_cell(position)
+
+
+def test_hex_grid_boundary_positions():
+    """Check positions on, inside and outside a hexagonal edge."""
+    grid = HexGrid((5, 5), torus=False, random=random.Random(42))
+    cell = grid._cells[(0, 0)]
+
+    # Left edge of the first hexagon
+    assert grid.find_nearest_cell([0.0, 0.0]) is cell
+
+    # Just inside the edge
+    assert grid.find_nearest_cell([1e-6, 0.0]) is cell
+
+    # Just outside the edge
+    with pytest.raises(ValueError):
+        grid.find_nearest_cell([-1e-6, 0.0])
+
+    # Slanted lower edge
+    x = math.sqrt(3) / 4
+    assert grid.find_nearest_cell([x, -0.75]) is cell
+
+    with pytest.raises(ValueError):
+        grid.find_nearest_cell([x, -0.75 - 1e-6])

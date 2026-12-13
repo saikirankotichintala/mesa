@@ -725,10 +725,23 @@ class HexGrid(Grid[T]):
             position = np.array(
                 [position[0] % width_pixels, position[1] % height_pixels]
             )
-
         _, index = self._kdtree.query(position)
         coord = self._kdtree_coords[index]
-        return self._cells[coord]
+        cell = self._cells[coord]
+
+        if not self.torus:
+            dx, dy = np.abs(position - cell.position)
+            sqrt3 = math.sqrt(3)
+            tolerance = 1e-9
+
+            # Check whether the position lies inside the nearest hexagon.
+            if dx > sqrt3 / 2 + tolerance or dx + sqrt3 * dy > sqrt3 + tolerance:
+                raise ValueError(
+                    f"Position {position.tolist()} is outside grid bounds. "
+                    f"Dimensions: {self.dimensions}"
+                )
+
+        return cell
 
     def _connect_cells_2d(self) -> None:
         # fmt: off
